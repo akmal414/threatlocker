@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ThreatLocker - Access Terminal</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for a retro terminal font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+    <style>
+        /* Custom styles for the hacker terminal theme */
+        body {
+            background-color: #000;
+            overflow: hidden; /* Hide scrollbars */
+        }
+        .terminal-font {
+             font-family: 'VT323', monospace;
+        }
+        /* Style for the background canvas */
+        #matrix-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            transition: opacity 1s ease-out;
+        }
+        /* Style for the login container to give it a terminal feel */
+        .terminal-container {
+            background-color: rgba(0, 0, 0, 0.75);
+            border: 2px solid #0f0;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+            backdrop-filter: blur(5px);
+            z-index: 10;
+        }
+        /* Custom styling for input fields */
+        .terminal-input {
+            background-color: transparent;
+            border: none;
+            border-bottom: 1px solid #0f0;
+            color: #0f0;
+            caret-color: #0f0;
+        }
+        .terminal-input:focus {
+            outline: none;
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.7);
+        }
+        /* Custom styling for the button */
+        .terminal-button {
+            background-color: #0f0;
+            color: #000;
+            border: 1px solid #0f0;
+            transition: all 0.3s ease;
+        }
+        .terminal-button:hover {
+            background-color: #000;
+            color: #0f0;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.8);
+        }
+        /* Blinking cursor effect for the title */
+        .blinking-cursor {
+            animation: blink 1s step-end infinite;
+        }
+        @keyframes blink {
+            from, to { border-right-color: transparent; }
+            50% { border-right-color: #0f0; }
+        }
+
+        /* --- STYLES FOR NEW MODERN DESKTOP --- */
+        .desktop-environment {
+            background-image: url('background 2.png');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: white;
+        }
+        
+        .taskbar {
+            background-color: rgba(240, 242, 245, 0.8);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border-top: 1px solid rgba(255, 255, 255, 0.3);
+            color: #1a1a1a;
+            height: 52px;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            z-index: 1000; /* Taskbar on top */
+        }
+        
+        .taskbar-section {
+            display: flex;
+            align-items: center;
+            height: 100%;
+        }
+        
+        .weather-widget {
+            padding: 0 1rem;
+            font-size: 0.9rem;
+        }
+
+        .taskbar-icons {
+            display: flex;
+            justify-content: center;
+            flex-grow: 1;
+        }
+        .taskbar-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 48px;
+            height: 48px;
+            border-radius: 4px;
+            transition: background-color 0.2s ease;
+            cursor: pointer;
+            position: relative;
+        }
+        .taskbar-icon:hover {
+            background-color: rgba(0, 0, 0, 0.1);
+        }
+        .taskbar-icon.active::after {
+            content: '';
+            position: absolute;
+            bottom: 2px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 3px;
+            background-color: #0078d4;
+            border-radius: 2px;
+        }
+
+        .system-tray {
+            padding: 0 1rem;
+            font-size: 0.8rem;
+        }
+        
+        /* Styles for the new draggable browser window */
+        .browser-window {
+            position: absolute;
+            top: 10%;
+            left: 15%;
+            width: 70%;
+            height: 70%;
+            background-color: #fff;
+            border: 1px solid #ccc;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            resize: both;
+            overflow: hidden;
+            min-width: 300px;
+            min-height: 200px;
+            color: #000;
+            z-index: 100;
+        }
+        .browser-window-header {
+            background-color: #f0f0f0;
+            color: #000;
+            padding: 8px 12px;
+            font-weight: normal;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: move;
+            border-bottom: 1px solid #ddd;
+        }
+        .browser-window-header .title { flex-grow: 1; }
+        .browser-window-header .window-controls { display: flex; gap: 12px; }
+        .browser-window-header button {
+             background: none; border: none; width: 24px; height: 24px;
+             font-size: 1.2rem; display: flex; align-items: center;
+             justify-content: center; cursor: pointer; color: #333;
+        }
+        .browser-window-content { flex-grow: 1; }
+        .browser-window-content iframe { width: 100%; height: 100%; border: none; }
+        
+        .browser-window.maximized {
+            top: 0 !important; left: 0 !important; width: 100% !important;
+            height: calc(100vh - 52px) !important; resize: none; border-radius: 0; border: none;
+        }
+
+        /* --- STYLES FOR START MENU --- */
+        .start-menu {
+            position: fixed;
+            bottom: 60px; /* Above taskbar */
+            left: 50%;
+            transform: translateX(-50%);
+            width: 95%;
+            max-width: 600px;
+            height: auto;
+            max-height: 80vh;
+            background-color: rgba(240, 242, 245, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 8px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+            z-index: 999;
+            color: #1a1a1a;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+        .start-menu.hidden {
+            opacity: 0;
+            transform: translateX(-50%) translateY(20px);
+            pointer-events: none;
+        }
+        .start-menu-search {
+            background-color: #fff;
+            border-radius: 20px;
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid #ccc;
+        }
+        .start-menu-search input {
+            border: none;
+            outline: none;
+            background: transparent;
+            width: 100%;
+        }
+        .start-menu-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        .start-menu-header span { font-weight: 600; }
+        .start-menu-header button {
+            background-color: rgba(0,0,0,0.05);
+            border: 1px solid rgba(0,0,0,0.1);
+            border-radius: 4px;
+            padding: 4px 8px;
+            font-size: 0.8rem;
+        }
+        .pinned-apps {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+            gap: 1rem;
+        }
+        .app-icon {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 0.5rem;
+            padding: 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+        .app-icon:hover { background-color: rgba(0,0,0,0.1); }
+        .app-icon img { width: 32px; height: 32px; }
+        .app-icon span { font-size: 0.75rem; }
+
+        .recommended-items {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+        }
+        .item-card {
+            background-color: rgba(255,255,255,0.7);
+            padding: 8px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+        }
+        .item-card img { width: 32px; height: 32px; }
+
+        .start-menu-footer {
+            margin-top: auto;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .user-profile, .power-button {
+            padding: 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+        .user-profile:hover, .power-button:hover { background-color: rgba(0,0,0,0.1); }
+        .user-profile { display: flex; align-items: center; gap: 8px; }
+
+        .bg-toggle-button { position: absolute; top: 1rem; right: 1rem; }
+
+        /* --- STYLES FOR DESKTOP ICONS --- */
+        #desktop-icons-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .desktop-app-icon {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 0.5rem;
+            padding: 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+            width: 80px; /* Fixed width for alignment */
+        }
+        .desktop-app-icon:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+        .desktop-app-icon img {
+            width: 48px;
+            height: 48px;
+        }
+        .desktop-app-icon span {
+            font-size: 0.8rem;
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+        }
+
+        /* --- STYLES FOR MOBILE RESPONSIVENESS --- */
+        @media (max-width: 768px) {
+            .start-menu {
+                width: 100%;
+                height: 100%;
+                max-height: 100%;
+                bottom: 0;
+                border-radius: 0;
+            }
+            .taskbar-section.weather-widget, .system-tray #taskbar-username {
+                display: none; /* Hide some elements on small screens */
+            }
+            .taskbar-icons {
+                justify-content: space-around;
+            }
+        }
+    </style>
+</head>
+<body class="bg-black">
+
+    <canvas id="matrix-canvas"></canvas>
+
+    <!-- Login Screen -->
+    <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 transition-opacity duration-1000">
+        <button id="toggle-bg-btn" class="bg-toggle-button terminal-font text-green-400 p-2 rounded border border-green-400 hover:bg-green-400 hover:text-black transition-colors duration-300 z-20">
+            [ Toggle BG ]
+        </button>
+        <div class="terminal-container p-8 rounded-lg w-full max-w-md terminal-font text-green-400">
+            <div class="flex items-center justify-center mb-6">
+                <img src="lock 1.png" alt="ThreatLocker Logo" class="h-10 w-10 mr-4 opacity-0" id="logo-image" onerror="this.style.display='none'">
+                <h1 id="animated-title" class="text-3xl md:text-4xl h-10 border-r-4 border-transparent"></h1>
+            </div>
+            
+            <form id="login-form" class="hidden opacity-0 transition-opacity duration-1000">
+                <div class="mb-6">
+                    <label for="username" class="block text-lg mb-2">> Username:</label>
+                    <input type="text" id="username" name="username" class="terminal-input w-full p-2 text-lg focus:outline-none">
+                </div>
+                <div class="mb-8">
+                    <label for="password" class="block text-lg mb-2">> Password:</label>
+                    <input type="password" id="password" name="password" class="terminal-input w-full p-2 text-lg focus:outline-none">
+                </div>
+                <button type="submit" class="terminal-button w-full py-3 text-xl font-bold">
+                    [ Access System ]
+                </button>
+            </form>
+            <p id="login-message" class="mt-4 text-center text-lg h-6"></p>
+        </div>
+    </div>
+    
+    <!-- Home Screen (Modern Desktop Style) -->
+    <div id="home-screen" class="desktop-environment hidden opacity-0 transition-opacity duration-1000 w-full h-screen flex flex-col absolute top-0 left-0">
+        <main class="flex-grow relative">
+            <div id="desktop-icons-container">
+                <!-- Terminal Icon -->
+                <div class="desktop-app-icon">
+                    <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZmZmZiI+PHBhdGggZD0iTTIgNEg0VjZIMlY0TTIgOEg0VjEwSDJWOE0yIDEySDRWMTRIMlYxMk0yIDE2SDRWMThIMlYxNk0yMCA0SDIyVjZIMjBWNE0yMCA4SDIyVjEwSDIwVjhNMjAgMTJIMjJWMTRIOFYxMkgxMlYxMEgxMFY4SDhWNkgxMFY0SDEyVjZIMTRWNkgxNlY4SDE0VjEwSDEyVjEySDE0VjE0SDE2VjEySDE4VjE0SDIwVjEyTTIgMjBIOFYyMkg2VjI0SDhWMjZIMlYyNEg0VjIySDJWMEg0VjJIMlY0WiIvPjwvc3ZnPg==" alt="Terminal Icon">
+                    <span>Terminal</span>
+                </div>
+                <!-- VS Code Icon -->
+                <div class="desktop-app-icon">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/9/9a/Visual_Studio_Code_1.35_icon.svg" alt="Visual Studio Code Icon">
+                    <span>VS Code</span>
+                </div>
+                <!-- Kali Linux Icon -->
+                <div class="desktop-app-icon">
+                    <img src="linux.png" alt="Kali Linux Icon">
+                    <span>Kali Linux</span>
+                </div>
+            </div>
+
+             <div id="browser-window" class="browser-window hidden">
+                <div class="browser-window-header" id="browser-header">
+                    <span class="title">Web Browser</span>
+                    <div class="window-controls">
+                        <button id="minimize-btn" title="Minimize">_</button>
+                        <button id="maximize-btn" title="Maximize">□</button>
+                        <button id="close-browser-btn" title="Close">X</button>
+                    </div>
+                </div>
+                <div class="browser-window-content">
+                    <iframe src="https://www.google.com/webhp?igu=1"></iframe>
+                </div>
+            </div>
+
+            <!-- Start Menu (Initially Hidden) -->
+            <div id="start-menu" class="start-menu hidden">
+                <div class="start-menu-search">
+                    <svg class="w-5 h-5 text-gray-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"></path></svg>
+                    <input type="text" placeholder="Search for apps, settings, and documents">
+                </div>
+                <div>
+                    <div class="start-menu-header">
+                        <span>Pinned</span>
+                        <button>All apps &gt;</button>
+                    </div>
+                    <div class="pinned-apps">
+                        <div class="app-icon"><img src="https://placehold.co/64x64/3B82F6/FFFFFF?text=E" alt="Edge"><span>Edge</span></div>
+                        <div class="app-icon"><img src="https://placehold.co/64x64/1D4ED8/FFFFFF?text=W" alt="Word"><span>Word</span></div>
+                        <div class="app-icon"><img src="https://placehold.co/64x64/107C41/FFFFFF?text=X" alt="Excel"><span>Excel</span></div>
+                        <div class="app-icon"><img src="https://placehold.co/64x64/D94B25/FFFFFF?text=P" alt="PowerPoint"><span>PowerPoint</span></div>
+                        <div class="app-icon"><img src="https://placehold.co/64x64/0078D4/FFFFFF?text=O" alt="Outlook"><span>Outlook</span></div>
+                        <div class="app-icon"><img src="https://placehold.co/64x64/0078D4/FFFFFF?text=S" alt="Store"><span>Microsoft Store</span></div>
+                    </div>
+                </div>
+                <div>
+                    <div class="start-menu-header">
+                        <span>Recommended</span>
+                        <button>More &gt;</button>
+                    </div>
+                    <div class="recommended-items">
+                         <div class="item-card"><img src="https://placehold.co/64x64/10B981/FFFFFF?text=Ph" alt=""><span>Phone</span></div>
+                         <div class="item-card"><img src="https://placehold.co/64x64/8B5CF6/FFFFFF?text=An" alt=""><span>AnLink</span></div>
+                         <div class="item-card"><img src="https://placehold.co/64x64/3B82F6/FFFFFF?text=Py" alt=""><span>Python 3.11</span></div>
+                         <div class="item-card"><img src="https://placehold.co/64x64/9CA3AF/FFFFFF?text=Sc" alt=""><span>Screenshot...</span></div>
+                    </div>
+                </div>
+                <div class="start-menu-footer">
+                    <div class="user-profile">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        <span id="start-menu-username">Username</span>
+                    </div>
+                    <button class="power-button">
+                       <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                    </button>
+                </div>
+            </div>
+        </main>
+        
+        <footer class="taskbar">
+            <div class="w-full h-full flex justify-between items-center px-4">
+                <div class="taskbar-section weather-widget">
+                    <div class="flex items-center gap-2">
+                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="w-8 h-8"><defs><clipPath id="a"><path fill="none" d="M10.5 31.5h43v-23h-43Z"/></clipPath></defs><g clip-path="url(#a)"><g><path fill="#fcae17" d="M51.2 29.5a13.9 13.9 0 0 1-13.8 13.9 13.9 13.9 0 0 1-13.8-13.9 13.9 13.9 0 0 1 13.8-13.9 13.9 13.9 0 0 1 13.8 13.9Z"/><path fill="none" stroke="#fb8500" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M37.4 15.6a13.9 13.9 0 0 1 13.8 13.9 13.9 13.9 0 0 1-13.8 13.9 13.9 13.9 0 0 1-13.8-13.9 13.9 13.9 0 0 1 13.8-13.9Z"/><path fill="none" stroke="#fb8500" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M37.4 8.5v-3m9.8 6.4 2.1-2.1m6.4 9.8h3m-6.4 9.8 2.1 2.1m-9.8 6.4v3m-9.8-6.4-2.1 2.1m-6.4-9.8h-3m6.4-9.8-2.1-2.1"/></g></g><path fill="#86c3db" d="M22.5 35.5a11 11 0 0 1-11 11 11 11 0 0 1-11-11 11 11 0 0 1 11-11 11 11 0 0 1 11 11Z"/><path fill="#5eafcf" d="M22.5 35.5a11 11 0 0 1-11 11c-1.3 0-2.6-.2-3.8-.6a11 11 0 0 0 9-10.4 11 11 0 0 0-10.4-9 11 11 0 0 0-.6 3.8 11 11 0 0 1 11 11Z"/><path fill="none" stroke="#fff" stroke-linejoin="round" stroke-width="3" d="M11.5 24.5a11 11 0 0 1 11 11 11 11 0 0 1-11 11 11 11 0 0 1-11-11 11 11 0 0 1 11-11Z"/></svg>
+                        <div class="flex flex-col">
+                            <span class="font-semibold">29°C</span>
+                            <span class="text-xs">Partly sunny</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="taskbar-section taskbar-icons">
+                    <div id="start-menu-btn" class="taskbar-icon">
+                        <svg class="w-6 h-6 text-blue-600" fill="currentColor" viewBox="0 0 20 20"><path d="M5 3a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2V5a2 2 0 00-2-2H5zM5 11a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2v-2a2 2 0 00-2-2H5zM11 5a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V5zM11 13a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+                    </div>
+                     <div id="browser-icon" class="taskbar-icon">
+                        <svg class="w-7 h-7" fill="#333" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-5.5-2.5 11-11 1 1-11 11-1-1z"/></svg>
+                     </div>
+                </div>
+                <div class="taskbar-section system-tray">
+                    <div class="flex items-center gap-4">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" /></svg>
+                        <span id="taskbar-username" class="text-xs font-semibold"></span>
+                        <div class="flex flex-col items-center leading-tight">
+                            <span id="clock" class="text-xs"></span>
+                            <span id="date" class="text-xs"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const toggleBtn = document.getElementById('toggle-bg-btn');
+            const canvas = document.getElementById('matrix-canvas');
+            let matrixEnabled = true;
+            toggleBtn.addEventListener('click', () => {
+                matrixEnabled = !matrixEnabled;
+                canvas.style.opacity = matrixEnabled ? '1' : '0';
+            });
+
+            const ctx = canvas.getContext('2d');
+            let width = canvas.width = window.innerWidth;
+            let height = canvas.height = window.innerHeight;
+            const characters = 'アァカサタナハマヤャラワガザダバパイィキシチニヒミリヰギジヂビピウゥクスツヌフムユュルグズブプエェケセテネヘメレヱゲゼデベペオォコソトノホモヨョロヲゴゾドボポヴッン0123.56789';
+            const charactersArray = characters.split('');
+            const fontSize = 16;
+            const columns = Math.floor(width / fontSize);
+            const drops = Array(columns).fill(1).map(() => Math.floor(Math.random() * height / fontSize));
+            const colors = ['#0f0', '#00ff00', '#00cc00', '#00ffff', '#ffffff', '#33ff33'];
+
+            function drawMatrix() {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+                ctx.fillRect(0, 0, width, height);
+                ctx.font = `${fontSize}px VT323`;
+                for (let i = 0; i < drops.length; i++) {
+                    ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+                    const text = charactersArray[Math.floor(Math.random() * charactersArray.length)];
+                    ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                    if (drops[i] * fontSize > height && Math.random() > 0.975) drops[i] = 0;
+                    drops[i]++;
+                }
+            }
+            setInterval(drawMatrix, 33);
+            window.addEventListener('resize', () => {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            });
+
+            const titleElement = document.getElementById('animated-title');
+            const loginForm = document.getElementById('login-form');
+            const logoImage = document.getElementById('logo-image');
+            const titleText = "ThreatLocker";
+            let charIndex = 0;
+            function typeTitle() {
+                if (charIndex < titleText.length) {
+                    titleElement.textContent += titleText.charAt(charIndex++);
+                    setTimeout(typeTitle, 150);
+                } else {
+                    titleElement.classList.add('blinking-cursor');
+                    setTimeout(() => {
+                        loginForm.classList.remove('hidden');
+                        setTimeout(() => loginForm.classList.remove('opacity-0'), 100);
+                    }, 500);
+                }
+            }
+            logoImage.classList.add('transition-opacity', 'duration-1000');
+            setTimeout(() => { logoImage.classList.remove('opacity-0'); setTimeout(typeTitle, 500); }, 500);
+
+            function startClock() {
+                const clockElement = document.getElementById('clock');
+                const dateElement = document.getElementById('date');
+                if (!clockElement || !dateElement) return;
+                function updateTime() {
+                    const now = new Date();
+                    clockElement.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                    dateElement.textContent = now.toLocaleDateString([], { day: 'numeric', month: 'numeric', year: 'numeric' });
+                }
+                updateTime(); setInterval(updateTime, 1000);
+            }
+
+            const loginMessage = document.getElementById('login-message');
+            loginForm.addEventListener('submit', (event) => {
+                event.preventDefault();
+                titleElement.classList.remove('blinking-cursor');
+                loginMessage.textContent = "Authenticating...";
+                let dots = 0;
+                const authInterval = setInterval(() => {
+                    dots = (dots + 1) % 4;
+                    loginMessage.textContent = "Authenticating" + ".".repeat(dots);
+                }, 500);
+                
+                setTimeout(() => {
+                    clearInterval(authInterval);
+                    const username = document.getElementById('username').value;
+                    const password = document.getElementById('password').value;
+                    const validUsers = { 'hazique@celestica.com': '12345', 'admin': 'nurin' };
+
+                    if (validUsers[username] === password) {
+                        loginMessage.textContent = ">> Access Granted. Welcome.";
+                        setTimeout(() => {
+                            const loginScreen = document.getElementById('login-screen');
+                            const homeScreen = document.getElementById('home-screen');
+                            const cleanUsername = username.split('@')[0];
+                            document.getElementById('taskbar-username').textContent = cleanUsername;
+                            document.getElementById('start-menu-username').textContent = cleanUsername;
+                            loginScreen.classList.add('opacity-0');
+                            canvas.classList.add('opacity-0');
+                             setTimeout(() => {
+                                loginScreen.classList.add('hidden');
+                                homeScreen.classList.remove('hidden');
+                                setTimeout(() => homeScreen.classList.remove('opacity-0'), 50);
+                                startClock();
+                                setupDesktop();
+                            }, 1000);
+                        }, 1500);
+                    } else {
+                        loginMessage.textContent = `>> Access Denied.`;
+                        setTimeout(() => {
+                            titleElement.classList.add('blinking-cursor');
+                            loginMessage.textContent = "Awaiting credentials...";
+                        }, 3000);
+                    }
+                }, 2000);
+            });
+
+            function setupDesktop() {
+                const browserIcon = document.getElementById('browser-icon');
+                const browserWindow = document.getElementById('browser-window');
+                const closeBrowserBtn = document.getElementById('close-browser-btn');
+                const minimizeBtn = document.getElementById('minimize-btn');
+                const maximizeBtn = document.getElementById('maximize-btn');
+                const browserHeader = document.getElementById('browser-header');
+                const startMenu = document.getElementById('start-menu');
+                const startMenuBtn = document.getElementById('start-menu-btn');
+                let windowState = {};
+
+                // --- Start Menu Logic ---
+                startMenuBtn.addEventListener('click', (e) => {
+                    e.stopPropagation(); // Prevents click from closing menu immediately
+                    startMenu.classList.toggle('hidden');
+                    startMenuBtn.classList.toggle('active', !startMenu.classList.contains('hidden'));
+                });
+                document.addEventListener('click', (e) => {
+                    if (!startMenu.contains(e.target) && e.target !== startMenuBtn && !startMenuBtn.contains(e.target)) {
+                        startMenu.classList.add('hidden');
+                        startMenuBtn.classList.remove('active');
+                    }
+                });
+
+                // --- Window Actions ---
+                browserIcon.addEventListener('click', () => {
+                    if (browserWindow.classList.contains('hidden')) { // Open or restore window
+                        browserWindow.classList.remove('hidden');
+                        browserIcon.classList.add('active');
+                        // On mobile, always open maximized
+                        if (window.innerWidth <= 768 && !browserWindow.classList.contains('maximized')) {
+                           maximizeBtn.click();
+                        }
+                    } else { // Bring to front or minimize if active
+                         browserWindow.classList.add('hidden');
+                    }
+                });
+
+                closeBrowserBtn.addEventListener('click', () => {
+                    browserWindow.classList.add('hidden');
+                    browserIcon.classList.remove('active');
+                    if (browserWindow.classList.contains('maximized')) {
+                        browserWindow.classList.remove('maximized');
+                        maximizeBtn.innerHTML = '□';
+                        if(windowState.top) { Object.assign(browserWindow.style, windowState); }
+                    }
+                });
+                
+                minimizeBtn.addEventListener('click', () => browserWindow.classList.add('hidden'));
+
+                maximizeBtn.addEventListener('click', () => {
+                    if (browserWindow.classList.contains('maximized')) {
+                        browserWindow.classList.remove('maximized');
+                        maximizeBtn.innerHTML = '□';
+                        Object.assign(browserWindow.style, windowState);
+                    } else {
+                        windowState = { top: browserWindow.style.top, left: browserWindow.style.left, width: browserWindow.style.width, height: browserWindow.style.height };
+                        browserWindow.classList.add('maximized');
+                        maximizeBtn.innerHTML = '❐';
+                    }
+                });
+
+                let isDragging = false, offsetX, offsetY;
+                browserHeader.addEventListener('mousedown', (e) => {
+                    // Disable dragging on mobile or when maximized
+                    if (window.innerWidth <= 768 || e.target.tagName === 'BUTTON' || browserWindow.classList.contains('maximized')) return;
+                    isDragging = true;
+                    offsetX = e.clientX - browserWindow.offsetLeft;
+                    offsetY = e.clientY - browserWindow.offsetTop;
+                    e.preventDefault();
+                });
+
+                document.addEventListener('mousemove', (e) => {
+                    if (isDragging) {
+                        browserWindow.style.left = `${e.clientX - offsetX}px`;
+                        browserWindow.style.top = `${e.clientY - offsetY}px`;
+                    }
+                });
+
+                document.addEventListener('mouseup', () => {
+                    isDragging = false;
+                });
+            }
+
+        });
+    </script>
+</body>
+</html>
+
+
+
